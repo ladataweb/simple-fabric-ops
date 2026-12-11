@@ -1,0 +1,100 @@
+name: Deploy changed Fabric items
+description: Publish changed Fabric items and update Warehouse SQL definitions.
+
+branding:
+  icon: upload-cloud
+  color: blue
+
+inputs:
+  workspace:
+    description: Target Fabric workspace name, before the optional suffix.
+    required: true
+
+  environment-suffix:
+    description: Suffix appended to the workspace name.
+    required: false
+    default: ""
+
+  items-directory:
+    description: Fabric items folder relative to the calling repository.
+    required: true
+
+  compare-ref:
+    description: Deployment baseline commit or ref. Defaults to the commit before the push.
+    required: false
+
+  tenant_id:
+    description: Azure tenant ID
+    required: true
+
+  app_id:
+    description: Azure application ID
+    required: true
+
+  secret_key:
+    description: Azure client secret
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Checkout calling repository
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+
+    - name: Validate deployment inputs
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        AZURE_TENANT_ID: ${{ inputs.tenant_id }}
+        AZURE_CLIENT_ID: ${{ inputs.app_id }}
+        AZURE_CLIENT_SECRET: ${{ inputs.secret_key }}
+        WORKSPACE: ${{ inputs.workspace }}
+        GIT_COMPARE_REF: ${{ inputs.compare-ref || github.event.before }}
+        PATH_MEDALLION: ${{ inputs.items-directory }}
+      run: |
+        set -euo pipefail
+
+        : "${AZURE_TENANT_ID:?Missing AZURE_TENANT_ID}"
+        : "${AZURE_CLIENT_ID:?Missing AZURE_CLIENT_ID}"
+        : "${AZURE_CLIENT_SECRET:?Missing AZURE_CLIENT_SECRET}"
+        : "${WORKSPACE:?Missing workspace}"
+        : "${PATH_MEDALLION:?Missing items-directory}"
+        : "${GIT_COMPARE_REF:?Missing comparison commit. Supply compare-ref with a reviewed deployment baseline.}"
+
+        if [ ! -d "$PATH_MEDALLION" ]; then
+          echo "::error::Fabric items directory does not exist."
+          exit 1
+        fi
+
+        if ! git cat-file -e "${GIT_COMPARE_REF}^{commit}"; then
+          echo "::error::Comparison commit unavailable. Establish a reviewed deployment baseline."
+          exit 1
+        fi
+
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.14"
+
+    - name: Install deployment dependencies
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      run: |
+        python -m pip install "fabric-cicd==1.4.0" "simplepbi==1.1.1"
+
+    - name: Deploy Fabric
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        AZURE_TENANT_ID: ${{ inputs.tenant_id }}
+        AZURE_CLIENT_ID: ${{ inputs.app_id }}
+        AZURE_CLIENT_SECRET: ${{ inputs.secret_key }}
+        WORKSPACE: ${{ inputs.workspace }}
+        ENVIRONMENT: ${{ inputs.environment-suffix }}
+        PATH_MEDALLION: ${{ inputs.items-directory }}
+        GIT_COMPARE_REF: ${{ inputs.compare-ref || github.event.before }}
+      run: python "$ACTION_PATH/ldw-fabric-item-deploy.py"
