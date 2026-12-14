@@ -94,7 +94,7 @@ when recovering from a failed deployment or using another reviewed baseline.
 
 ## Releases
 
-Consumers can use either tag such as `v1.0.0` (or a full commit SHA) via `owner/repo@ref`. GitHub Marketplace publication is optional.
+Consumers can use either tag such as `v1.0.0` (or a full commit SHA) via `owner/repo@ref`.
 
 ## License
 
