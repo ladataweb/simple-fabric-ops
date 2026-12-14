@@ -4,6 +4,7 @@ A composite GitHub Action that deploys changed Microsoft Fabric items using
 `fabric-cicd`, then updates selected Warehouse SQL definitions using SimplePBI.
 The deployment script and Python setup live in this repository; callers only
 need a workflow and their Fabric source files. 
+**NOTE:** This action deploys individual Fabric items and updates Warehouse SQL definitions. It does not handle deletions or moves automatically. When something is deleted or moved, it's printed as a warning but not acted upon.
 Created by LaDataWeb Ignacio Barrau. If this project helps you, attribution and a link to this repository are appreciated.
 
 ## Usage
@@ -69,7 +70,7 @@ necessary Fabric tenant permissions and access to the target workspace.
    Missing or unavailable baselines fail explicitly. New-branch pushes with
    an all-zero previous commit require an explicit reviewed `compare-ref`.
    Non-push triggers also need an explicit baseline.
-3. Sets up Python 3.14 and installs `fabric-cicd==1.4.0` and `simplepbi==1.1.1`.
+3. Sets up Python 3.14 and installs `fabric-cicd==1.4.0` and `simplepbi==lastest-version`.
 4. Runs the central [deployment script](./ldw-fabric-item-deploy.py) from
    `github.action_path`, keeping the working directory at `github.workspace`.
 5. Uses `fabric-cicd` to detect changed item identifiers, such as
